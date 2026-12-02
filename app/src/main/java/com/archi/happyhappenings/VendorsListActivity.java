@@ -4,6 +4,7 @@ package com.archi.happyhappenings;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -112,7 +113,6 @@ public class VendorsListActivity extends Activity {
     // Load vendors from registration category OR added service category
     private void loadVendors() {
 
-        // First get vendors who have services in this category
         db.collection("vendorServices")
                 .whereEqualTo("category", selectedCategory)
                 .get()
@@ -260,6 +260,7 @@ public class VendorsListActivity extends Activity {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackgroundColor(0xFFFFFFFF);
         card.setPadding(20, 20, 20, 20);
+        card.setElevation(3);
 
         LinearLayout.LayoutParams cardParams =
                 new LinearLayout.LayoutParams(
@@ -269,7 +270,6 @@ public class VendorsListActivity extends Activity {
 
         cardParams.setMargins(0, 0, 0, 16);
         card.setLayoutParams(cardParams);
-        card.setElevation(3);
 
         // Vendor Name
         TextView tvVendorName = new TextView(this);
@@ -323,6 +323,21 @@ public class VendorsListActivity extends Activity {
             card.addView(tvLocation);
         }
 
+        // Phone Number
+        TextView tvPhone = new TextView(this);
+
+        if (phone != null && !phone.trim().isEmpty()) {
+            tvPhone.setText("📞 " + phone);
+        } else {
+            tvPhone.setText("📞 Phone number not available");
+        }
+
+        tvPhone.setTextSize(14);
+        tvPhone.setTextColor(0xFF555555);
+        tvPhone.setPadding(0, 4, 0, 8);
+
+        card.addView(tvPhone);
+
         // View Profile Button
         Button profileButton = new Button(this);
         profileButton.setText("View Profile");
@@ -361,12 +376,14 @@ public class VendorsListActivity extends Activity {
 
         servicesButtonParams.setMargins(0, 8, 0, 0);
         servicesButton.setLayoutParams(servicesButtonParams);
+
         servicesButton.setTextColor(0xFFFFFFFF);
         servicesButton.setBackgroundTintList(
                 android.content.res.ColorStateList.valueOf(
                         0xFF6C42C1
                 )
         );
+
         servicesButton.setOnClickListener(v -> {
 
             Intent intent = new Intent(
@@ -377,13 +394,80 @@ public class VendorsListActivity extends Activity {
             intent.putExtra("vendorUid", vendorUid);
             intent.putExtra("vendorName", vendorName);
             intent.putExtra("category", category);
+            intent.putExtra("vendorPhone", phone);
 
             startActivity(intent);
         });
 
         card.addView(servicesButton);
 
+        // Call Vendor Button
+        Button callButton = new Button(this);
+        callButton.setText("📞  Call Vendor");
+
+        LinearLayout.LayoutParams callButtonParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+
+        callButtonParams.setMargins(0, 8, 0, 0);
+        callButton.setLayoutParams(callButtonParams);
+
+        callButton.setTextColor(0xFFFFFFFF);
+        callButton.setBackgroundTintList(
+                android.content.res.ColorStateList.valueOf(
+                        0xFF269B65
+                )
+        );
+
+        if (phone != null && !phone.trim().isEmpty()) {
+
+            callButton.setEnabled(true);
+
+            callButton.setOnClickListener(v -> openDialer(phone));
+
+        } else {
+
+            callButton.setEnabled(false);
+            callButton.setText("Phone Number Unavailable");
+        }
+
+        card.addView(callButton);
+
         vendorContainer.addView(card);
+    }
+
+    // Open phone dialer with vendor number
+    private void openDialer(String phone) {
+
+        if (phone == null || phone.trim().isEmpty()) {
+            Toast.makeText(
+                    this,
+                    "Vendor phone number is not available",
+                    Toast.LENGTH_SHORT
+            ).show();
+            return;
+        }
+
+        String cleanPhone = phone.trim();
+
+        try {
+            Intent intent = new Intent(
+                    Intent.ACTION_DIAL,
+                    Uri.parse("tel:" + Uri.encode(cleanPhone))
+            );
+
+            startActivity(intent);
+
+        } catch (Exception e) {
+
+            Toast.makeText(
+                    this,
+                    "Unable to open phone dialer",
+                    Toast.LENGTH_SHORT
+            ).show();
+        }
     }
 
     // Show Vendor Profile
@@ -417,6 +501,8 @@ public class VendorsListActivity extends Activity {
         if (phone != null &&
                 !phone.trim().isEmpty()) {
             details.append("\n\nPhone: ").append(phone);
+        } else {
+            details.append("\n\nPhone: Not available");
         }
 
         new AlertDialog.Builder(this)
@@ -426,3 +512,4 @@ public class VendorsListActivity extends Activity {
                 .show();
     }
 }
+

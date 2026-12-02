@@ -12,8 +12,6 @@
         android:padding="26dp"
         android:gravity="center_horizontal">
 
-        <!-- Logo / Branding -->
-
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -100,6 +98,29 @@
                 android:background="#F4F1FA"
                 android:inputType="textEmailAddress"/>
 
+            <!-- Phone Number -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Phone Number"
+                android:textStyle="bold"
+                android:textColor="#49415F"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="7dp"/>
+
+            <EditText
+                android:id="@+id/etPhone"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:hint="Enter 10-digit mobile number"
+                android:padding="14dp"
+                android:singleLine="true"
+                android:maxLength="10"
+                android:textColor="#30234F"
+                android:textColorHint="#AAA4B8"
+                android:background="#F4F1FA"
+                android:inputType="phone"/>
+
             <!-- Password -->
             <TextView
                 android:layout_width="wrap_content"
@@ -154,9 +175,10 @@
                     android:layout_weight="1"
                     android:text="Vendor"
                     android:textColor="#49317F"/>
+
             </RadioGroup>
 
-
+            <!-- Vendor Category -->
             <Spinner
                 android:id="@+id/spinnerVendorCategory"
                 android:layout_width="match_parent"
@@ -165,7 +187,7 @@
                 android:layout_marginBottom="12dp"
                 android:visibility="gone"
                 android:background="#FFFFFF"
-                android:padding="12dp" />
+                android:padding="12dp"/>
 
             <!-- Register Button -->
             <Button
@@ -179,7 +201,7 @@
                 android:backgroundTint="#7856D8"
                 android:layout_marginTop="24dp"/>
 
-            <!-- Login navigation placeholder -->
+            <!-- Login Navigation -->
             <TextView
                 android:id="@+id/tvLogin"
                 android:layout_width="match_parent"

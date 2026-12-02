@@ -18,8 +18,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.WriteBatch;
 
 import java.util.HashMap;
@@ -27,7 +27,7 @@ import java.util.Map;
 
 public class MainActivity extends Activity {
 
-    private EditText etName, etEmail, etPassword;
+    private EditText etName, etEmail, etPhone, etPassword;
     private RadioGroup rgRole;
     private Button btnRegister;
     private TextView tvLogin;
@@ -61,6 +61,7 @@ public class MainActivity extends Activity {
         // Initialize views
         etName = findViewById(R.id.etName);
         etEmail = findViewById(R.id.etEmail);
+        etPhone = findViewById(R.id.etPhone);
         etPassword = findViewById(R.id.etPassword);
         rgRole = findViewById(R.id.rgRole);
         btnRegister = findViewById(R.id.btnRegister);
@@ -85,6 +86,19 @@ public class MainActivity extends Activity {
 
         etName.setFilters(new InputFilter[]{nameFilter});
 
+        // Phone number: digits only, maximum 10 digits
+        etPhone.setFilters(new InputFilter[]{
+                new InputFilter.LengthFilter(10),
+                (source, start, end, dest, dstart, dend) -> {
+                    for (int i = start; i < end; i++) {
+                        if (!Character.isDigit(source.charAt(i))) {
+                            return "";
+                        }
+                    }
+                    return null;
+                }
+        });
+
         // Setup category dropdown
         ArrayAdapter<String> adapter = new ArrayAdapter<>(
                 this,
@@ -102,7 +116,6 @@ public class MainActivity extends Activity {
         // Category selection
         spinnerVendorCategory.setOnItemSelectedListener(
                 new AdapterView.OnItemSelectedListener() {
-
                     @Override
                     public void onItemSelected(
                             AdapterView<?> parent,
@@ -126,7 +139,6 @@ public class MainActivity extends Activity {
 
         // Role selection
         rgRole.setOnCheckedChangeListener((group, checkedId) -> {
-
             if (checkedId == R.id.rbVendor) {
                 spinnerVendorCategory.setVisibility(View.VISIBLE);
             } else {
@@ -141,10 +153,7 @@ public class MainActivity extends Activity {
 
         // Login navigation
         tvLogin.setOnClickListener(v -> {
-            Intent intent = new Intent(
-                    MainActivity.this,
-                    LoginActivity.class
-            );
+            Intent intent = new Intent(MainActivity.this, LoginActivity.class);
             startActivity(intent);
         });
     }
@@ -153,6 +162,7 @@ public class MainActivity extends Activity {
 
         String name = etName.getText().toString().trim();
         String email = etEmail.getText().toString().trim();
+        String phone = etPhone.getText().toString().trim();
         String password = etPassword.getText().toString().trim();
 
         // Validate name
@@ -162,7 +172,6 @@ public class MainActivity extends Activity {
             return;
         }
 
-        // Validate name format
         if (!name.matches("[\\p{L}][\\p{L} .'-]*")) {
             etName.setError("Name should contain only alphabets");
             etName.requestFocus();
@@ -182,20 +191,7 @@ public class MainActivity extends Activity {
             return;
         }
 
-        // Validate password
-        if (password.isEmpty()) {
-            etPassword.setError("Please enter a password");
-            etPassword.requestFocus();
-            return;
-        }
-
-        if (password.length() < 6) {
-            etPassword.setError("Password must be at least 6 characters");
-            etPassword.requestFocus();
-            return;
-        }
-
-        // Validate role
+        // Validate role before phone validation
         int selectedRoleId = rgRole.getCheckedRadioButtonId();
 
         if (selectedRoleId == -1) {
@@ -214,9 +210,40 @@ public class MainActivity extends Activity {
                 .trim()
                 .toLowerCase();
 
+        // Phone is mandatory for vendors
+        if (role.equals("vendor")) {
+            if (phone.isEmpty()) {
+                etPhone.setError("Please enter your phone number");
+                etPhone.requestFocus();
+                return;
+            }
+
+            if (!phone.matches("[6-9][0-9]{9}")) {
+                etPhone.setError("Enter a valid 10-digit Indian mobile number");
+                etPhone.requestFocus();
+                return;
+            }
+        } else if (!phone.isEmpty() && !phone.matches("[6-9][0-9]{9}")) {
+            etPhone.setError("Enter a valid 10-digit Indian mobile number");
+            etPhone.requestFocus();
+            return;
+        }
+
+        // Validate password
+        if (password.isEmpty()) {
+            etPassword.setError("Please enter a password");
+            etPassword.requestFocus();
+            return;
+        }
+
+        if (password.length() < 6) {
+            etPassword.setError("Password must be at least 6 characters");
+            etPassword.requestFocus();
+            return;
+        }
+
         // Validate vendor category
         if (role.equals("vendor") && vendorCategory == null) {
-
             Toast.makeText(
                     this,
                     "Please select a service category",
@@ -238,8 +265,7 @@ public class MainActivity extends Activity {
                     if (task.isSuccessful()) {
 
                         if (mAuth.getCurrentUser() == null) {
-                            btnRegister.setEnabled(true);
-                            btnRegister.setText("Create Account");
+                            resetRegisterButton();
 
                             Toast.makeText(
                                     MainActivity.this,
@@ -257,8 +283,11 @@ public class MainActivity extends Activity {
                         userData.put("name", name);
                         userData.put("email", email);
                         userData.put("role", role);
-                        userData.put("createdAt",
-                                FieldValue.serverTimestamp());
+                        userData.put("createdAt", FieldValue.serverTimestamp());
+
+                        if (!phone.isEmpty()) {
+                            userData.put("phone", phone);
+                        }
 
                         // Public vendor profile
                         Map<String, Object> vendorData = new HashMap<>();
@@ -271,21 +300,19 @@ public class MainActivity extends Activity {
                             vendorData.put("ownerUid", uid);
                             vendorData.put("name", name);
                             vendorData.put("email", email);
+                            vendorData.put("phone", phone);
                             vendorData.put("category", vendorCategory);
-                            vendorData.put("createdAt",
-                                    FieldValue.serverTimestamp());
+                            vendorData.put("createdAt", FieldValue.serverTimestamp());
                         }
 
                         // Firestore batch
                         WriteBatch batch = db.batch();
 
-                        // Save user profile
                         batch.set(
                                 db.collection("users").document(uid),
                                 userData
                         );
 
-                        // Save vendor profile
                         if (role.equals("vendor")) {
                             batch.set(
                                     db.collection("vendors").document(uid),
@@ -296,8 +323,7 @@ public class MainActivity extends Activity {
                         batch.commit()
                                 .addOnSuccessListener(unused -> {
 
-                                    btnRegister.setEnabled(true);
-                                    btnRegister.setText("Create Account");
+                                    resetRegisterButton();
 
                                     Toast.makeText(
                                             MainActivity.this,
@@ -308,6 +334,7 @@ public class MainActivity extends Activity {
                                     // Clear form
                                     etName.setText("");
                                     etEmail.setText("");
+                                    etPhone.setText("");
                                     etPassword.setText("");
 
                                     rgRole.check(R.id.rbUser);
@@ -319,8 +346,7 @@ public class MainActivity extends Activity {
                                 })
                                 .addOnFailureListener(e -> {
 
-                                    btnRegister.setEnabled(true);
-                                    btnRegister.setText("Create Account");
+                                    resetRegisterButton();
 
                                     Toast.makeText(
                                             MainActivity.this,
@@ -331,8 +357,7 @@ public class MainActivity extends Activity {
 
                     } else {
 
-                        btnRegister.setEnabled(true);
-                        btnRegister.setText("Create Account");
+                        resetRegisterButton();
 
                         String errorMessage = task.getException() != null
                                 ? task.getException().getMessage()
@@ -345,5 +370,10 @@ public class MainActivity extends Activity {
                         ).show();
                     }
                 });
+    }
+
+    private void resetRegisterButton() {
+        btnRegister.setEnabled(true);
+        btnRegister.setText("Create Account");
     }
 }
