@@ -4,8 +4,10 @@ package com.archi.happyhappenings;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.InputFilter;
 import android.util.Patterns;
 import android.view.View;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -65,6 +67,24 @@ public class MainActivity extends Activity {
         tvLogin = findViewById(R.id.tvLogin);
         spinnerVendorCategory = findViewById(R.id.spinnerVendorCategory);
 
+        // Allow only alphabets, spaces, apostrophe, dot and hyphen in name
+        InputFilter nameFilter = (source, start, end, dest, dstart, dend) -> {
+            for (int i = start; i < end; i++) {
+                char ch = source.charAt(i);
+
+                if (!Character.isLetter(ch)
+                        && ch != ' '
+                        && ch != '\''
+                        && ch != '.'
+                        && ch != '-') {
+                    return "";
+                }
+            }
+            return null;
+        };
+
+        etName.setFilters(new InputFilter[]{nameFilter});
+
         // Setup category dropdown
         ArrayAdapter<String> adapter = new ArrayAdapter<>(
                 this,
@@ -81,11 +101,11 @@ public class MainActivity extends Activity {
 
         // Category selection
         spinnerVendorCategory.setOnItemSelectedListener(
-                new android.widget.AdapterView.OnItemSelectedListener() {
+                new AdapterView.OnItemSelectedListener() {
 
                     @Override
                     public void onItemSelected(
-                            android.widget.AdapterView<?> parent,
+                            AdapterView<?> parent,
                             View view,
                             int position,
                             long id) {
@@ -98,8 +118,7 @@ public class MainActivity extends Activity {
                     }
 
                     @Override
-                    public void onNothingSelected(
-                            android.widget.AdapterView<?> parent) {
+                    public void onNothingSelected(AdapterView<?> parent) {
                         vendorCategory = null;
                     }
                 }
@@ -139,6 +158,13 @@ public class MainActivity extends Activity {
         // Validate name
         if (name.isEmpty()) {
             etName.setError("Please enter your full name");
+            etName.requestFocus();
+            return;
+        }
+
+        // Validate name format
+        if (!name.matches("[\\p{L}][\\p{L} .'-]*")) {
+            etName.setError("Name should contain only alphabets");
             etName.requestFocus();
             return;
         }
@@ -214,6 +240,7 @@ public class MainActivity extends Activity {
                         if (mAuth.getCurrentUser() == null) {
                             btnRegister.setEnabled(true);
                             btnRegister.setText("Create Account");
+
                             Toast.makeText(
                                     MainActivity.this,
                                     "User account not found",
@@ -241,10 +268,7 @@ public class MainActivity extends Activity {
                             userData.put("vendorCategory", vendorCategory);
 
                             vendorData.put("uid", uid);
-
-                            // IMPORTANT: Required by Firestore rules
                             vendorData.put("ownerUid", uid);
-
                             vendorData.put("name", name);
                             vendorData.put("email", email);
                             vendorData.put("category", vendorCategory);
@@ -261,7 +285,7 @@ public class MainActivity extends Activity {
                                 userData
                         );
 
-                        // Save public vendor profile only for vendors
+                        // Save vendor profile
                         if (role.equals("vendor")) {
                             batch.set(
                                     db.collection("vendors").document(uid),
@@ -300,8 +324,7 @@ public class MainActivity extends Activity {
 
                                     Toast.makeText(
                                             MainActivity.this,
-                                            "Profile save failed: "
-                                                    + e.getMessage(),
+                                            "Profile save failed: " + e.getMessage(),
                                             Toast.LENGTH_LONG
                                     ).show();
                                 });

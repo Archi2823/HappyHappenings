@@ -56,4 +56,6 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
+
+    implementation("com.stripe:stripe-java:34.2.0")
 }

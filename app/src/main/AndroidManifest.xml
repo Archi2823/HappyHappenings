@@ -47,6 +47,12 @@
         <activity
             android:name=".CustomerMyBookingsActivity"
             android:exported="false" />
+        <activity
+            android:name=".EventRequestActivity"
+            android:exported="false" />
+        <activity
+            android:name=".PaymentDemoActivity"
+            android:exported="false" />
 
         <activity
             android:name=".MainActivity"
